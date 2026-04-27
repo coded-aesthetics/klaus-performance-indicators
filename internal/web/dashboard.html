@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klaus — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: #2a2016;
+  overflow: hidden;
+  position: relative;
+}
+
+.stage {
+  width: 1600px; height: 1000px;
+  flex-shrink: 0;
+  transform-origin: top left;
+  background: #f7f0e2;
+  color: #1e1208;
+  font-family: 'Cormorant Garamond', serif;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+:root {
+  --ink:    #1e1208;
+  --warm:   #8c704a;
+  --faint:  #d4bfa0;
+  --faint2: #e6ddd0;
+  --bg:     #f7f0e2;
+  --green:  #3a5c1a;
+  --amber:  #8a5000;
+  --red:    #8a1a00;
+  --mono:   'JetBrains Mono', monospace;
+}
+
+.hd {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px;
+  height: 80px;
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
+  transition: background 0.4s ease;
+}
+.hd-eye  { font-family: var(--mono); font-size: 17px; letter-spacing: .2em; color: var(--warm); font-weight: 300; }
+.hd-ts   { text-align: right; line-height: 1.4; }
+.hd-ts-date { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; color: var(--warm); letter-spacing: .02em; display: block; }
+.hd-ts-time { font-family: var(--mono); font-size: 14px; color: var(--warm); display: block; opacity: 0.7; }
+
+.hd-ts-wrap { position: relative; cursor: pointer; text-align: right; user-select: none; }
+.hd-ts-wrap:hover .hd-ts-date { opacity: 0.75; }
+.ts-dropdown {
+  position: absolute; top: calc(100% + 10px); right: 0;
+  background: var(--bg); border: 1px solid var(--faint);
+  min-width: 110px; z-index: 100;
+  box-shadow: 0 4px 16px rgba(30,18,8,0.08);
+}
+.ts-dropdown-item {
+  font-family: var(--mono); font-size: 13px; color: var(--warm);
+  padding: 13px 24px; cursor: pointer; letter-spacing: .15em;
+}
+.ts-dropdown-item:hover { background: var(--faint2); color: var(--ink); }
+.ts-dropdown-item.active { color: var(--ink); font-weight: 500; }
+
+.hd-center { display: flex; align-items: center; gap: 14px; }
+.hd-live { font-family: var(--mono); font-size: 13px; color: var(--green); letter-spacing: .22em; opacity: 0.8; }
+.hd-period { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; color: var(--warm); letter-spacing: .04em; }
+.nav-btn {
+  background: none; border: 1px solid var(--faint); color: var(--warm);
+  font-family: var(--mono); font-size: 16px;
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border-radius: 2px; padding: 0;
+}
+.nav-btn:hover:not(:disabled) { border-color: var(--warm); color: var(--ink); }
+.nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+.conn-dot.historical { background: var(--faint); }
+
+.body {
+  flex: 1; display: grid;
+  grid-template-columns: 320px 1fr 1fr;
+  overflow: hidden;
+}
+
+.col1 { padding: 20px 40px 20px 48px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--faint); overflow: hidden; }
+
+.hero-label { font-style: italic; font-size: 20px; letter-spacing: .2em; color: var(--warm); font-weight: 300; }
+.hero-block { height: 200px; display: flex; align-items: center; }
+.hero-num   { font-size: 110px; font-weight: 300; line-height: 1; letter-spacing: -.03em; color: var(--green); }
+.hero-co2   { font-family: var(--mono); font-size: 13px; color: var(--warm); margin-top: 8px; }
+
+.divider { height: 1px; background: var(--faint); margin: 20px 0; }
+
+.token-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.token-cell { padding: 5px 0; border-bottom: 1px solid var(--faint2); }
+.token-cell:nth-child(odd) { padding-right: 12px; }
+.token-cell:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--faint2); }
+.tk-key { font-family: var(--mono); font-size: 15px; color: var(--warm); letter-spacing: .06em; margin-bottom: 3px; }
+.tk-val { font-size: 30px; font-weight: 300; letter-spacing: -.01em; }
+
+.session-block { }
+.session-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.sess-label { font-style: italic; font-size: 20px; letter-spacing: .14em; color: var(--warm); font-weight: 300; min-width: 110px; }
+.sess-val { font-size: 36px; font-weight: 300; color: var(--warm); }
+
+.cache-row { display: flex; align-items: center; gap: 10px; }
+.cache-pct  { font-size: 36px; font-weight: 300; color: var(--green); }
+
+.ctx-block { }
+.ctx-label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.ctx-label { font-style: italic; font-size: 20px; letter-spacing: .14em; color: var(--warm); font-weight: 300; }
+.ctx-pct   { font-size: 36px; font-weight: 300; }
+.ctx-track { height: 3px; background: var(--faint); border-radius: 1px; overflow: hidden; }
+.ctx-fill  { height: 100%; background: var(--ink); border-radius: 1px; opacity: 0.4; }
+
+.col2 { padding: 20px 36px 20px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--faint); overflow: hidden; }
+
+.col-title { font-style: italic; font-size: 24px; letter-spacing: .16em; color: var(--warm); font-weight: 300; margin-bottom: 0; }
+
+.limit-block { }
+.lim-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.lim-key   { font-family: var(--mono); font-size: 17px; color: var(--warm); white-space: nowrap; }
+.lim-pct   { font-size: 48px; font-weight: 300; line-height: 1; }
+.lim-track { height: 1px; position: relative; margin-bottom: 8px; }
+.lim-track-bg { position: absolute; inset: -1px 0; height: 3px; background: var(--faint); border-radius: 1px; }
+.lim-track-fill { position: absolute; top: -1px; left: 0; height: 3px; border-radius: 1px; }
+.lim-meta  { font-family: var(--mono); font-size: 16px; color: var(--warm); }
+.lim-deplete { font-family: var(--mono); font-size: 16px; margin-top: 4px; }
+
+.heartbeat-block { padding-top: 20px; border-top: 1px solid var(--faint); border-radius: 4px; margin: -8px; padding: 28px 8px 8px; transition: background 0.6s ease; }
+.heartbeat-block.waiting { animation: amber-pulse 2s ease-in-out infinite; }
+@keyframes amber-pulse {
+  0%, 100% { background: rgba(138,80,0,0.04); }
+  50%      { background: rgba(138,80,0,0.12); }
+}
+.heartbeat-title-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.heartbeat-title { font-style: italic; font-size: 24px; letter-spacing: .16em; color: var(--warm); font-weight: 300; }
+.heartbeat-waiting { font-family: var(--mono); font-size: 13px; color: var(--amber); display: none; }
+.heartbeat-waiting.visible { display: inline; }
+#heartbeat-canvas { width: 100%; height: 80px; display: block; }
+
+.co2-block { padding-top: 20px; border-top: 1px solid var(--faint); }
+.co2-title { font-style: italic; font-size: 24px; letter-spacing: .16em; color: var(--warm); font-weight: 300; margin-bottom: 12px; }
+.co2-nums  { display: flex; gap: 32px; align-items: baseline; }
+.co2-big   { font-size: 52px; font-weight: 300; letter-spacing: -.02em; }
+.co2-sub   { font-family: var(--mono); font-size: 16px; color: var(--warm); margin-top: 4px; }
+
+.col3 { padding: 20px 48px 20px 36px; display: flex; flex-direction: column; overflow: hidden; }
+
+.chart-area { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 16px; }
+#chart-rows { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.chart-row  { position: relative; display: grid; align-items: flex-end; gap: 2px; min-height: 0; max-height: 350px; flex: 1; }
+.chart-bar  { border-radius: 2px 2px 0 0; transition: opacity .15s; opacity: 0.75; min-height: 3px; align-self: flex-end; }
+.chart-bar:hover { opacity: 1; }
+.ref-line  { position: absolute; left: 0; right: 0; height: 1px; background: rgba(140,112,74,0.2); pointer-events: none; }
+.ref-label { position: absolute; right: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: rgba(140,112,74,0.45); pointer-events: none; transform: translateY(-50%); line-height: 1; }
+
+.chart-tooltip {
+  font-family: var(--mono); font-size: 15px; color: var(--warm);
+  height: 44px; margin-top: 12px;
+  line-height: 1.6;
+  border-top: 1px solid var(--faint);
+  padding-top: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chart-footer { display: flex; gap: 24px; margin-top: 10px; }
+.chart-stat { font-family: var(--mono); font-size: 15px; color: var(--warm); }
+.chart-stat strong { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: var(--ink); vertical-align: baseline; margin-left: 4px; }
+
+.models-block { border-top: 1px solid var(--faint); padding-top: 18px; margin-top: auto; }
+.models-title { font-style: italic; font-size: 24px; letter-spacing: .16em; color: var(--warm); font-weight: 300; margin-bottom: 14px; }
+.model-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.model-name { font-family: var(--mono); font-size: 16px; color: var(--warm); width: 130px; flex-shrink: 0; }
+.model-spark { flex: 1; height: 28px; display: block; }
+.model-cost { font-size: 28px; font-weight: 300; color: var(--green); width: 66px; text-align: right; }
+
+.conn-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.conn-dot.connected { background: var(--green); }
+.conn-dot.disconnected { background: var(--red); }
+
+.no-data { font-family: var(--mono); font-size: 14px; color: var(--warm); opacity: 0.5; }
+
+.detail-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.detail-back {
+  font-family: var(--mono); font-size: 14px; color: var(--warm);
+  cursor: pointer; background: none; border: none; padding: 4px 0;
+  text-align: left; opacity: 0.7; margin-bottom: 8px;
+}
+.detail-back:hover { opacity: 1; }
+.detail-header { margin-bottom: 12px; }
+.detail-prompt {
+  font-size: 18px; font-weight: 300; line-height: 1.4;
+  color: var(--ink); margin-bottom: 8px;
+  max-height: 3.6em; overflow: hidden;
+}
+.detail-meta {
+  font-family: var(--mono); font-size: 14px; color: var(--warm);
+  display: flex; flex-wrap: wrap; gap: 6px 20px;
+}
+.detail-meta strong {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 300; color: var(--ink);
+}
+.detail-table-wrap {
+  flex: 1; overflow-y: auto; min-height: 0;
+  border-top: 1px solid var(--faint); padding-top: 8px;
+}
+.detail-table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--mono); font-size: 14px;
+}
+.detail-table th {
+  text-align: left; font-weight: 400; color: var(--warm);
+  padding: 4px 8px 4px 0; border-bottom: 1px solid var(--faint);
+  position: sticky; top: 0; background: var(--bg);
+}
+.detail-table td {
+  padding: 3px 8px 3px 0; border-bottom: 1px solid var(--faint2);
+  color: var(--ink);
+}
+.detail-table td:nth-child(2) { color: var(--green); }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+  <div class="hd" id="hd">
+    <div class="hd-eye"><span class="conn-dot disconnected" id="conn-dot"></span>CLAUDE CODE MONITOR</div>
+    <div class="hd-center" id="hd-center">
+      <span class="hd-live" id="hd-live">LIVE</span>
+      <button class="nav-btn" id="nav-prev" style="display:none" onclick="navigate(-1)">&#8249;</button>
+      <span class="hd-period" id="hd-period" style="display:none"></span>
+      <button class="nav-btn" id="nav-next" style="display:none" onclick="navigate(1)">&#8250;</button>
+    </div>
+    <div class="hd-ts-wrap" id="hd-ts-wrap">
+      <div class="hd-ts" id="hd-ts"></div>
+      <div class="ts-dropdown" id="ts-dropdown" style="display:none">
+        <div class="ts-dropdown-item active" id="dd-live" onclick="selectMode(event,'live')">LIVE</div>
+        <div class="ts-dropdown-item" id="dd-day" onclick="selectMode(event,'day')">DAY</div>
+        <div class="ts-dropdown-item" id="dd-week" onclick="selectMode(event,'week')">WEEK</div>
+        <div class="ts-dropdown-item" id="dd-month" onclick="selectMode(event,'month')">MONTH</div>
+        <div class="ts-dropdown-item" id="dd-year" onclick="selectMode(event,'year')">YEAR</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <div class="col1">
+      <div class="hero-label" id="hero-label">today</div>
+      <div class="hero-block">
+        <div class="hero-num" id="today-cost">—</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="token-grid">
+        <div class="token-cell"><div class="tk-key">INPUT</div><div class="tk-val" id="tk-input">—</div></div>
+        <div class="token-cell"><div class="tk-key">OUTPUT</div><div class="tk-val" id="tk-output">—</div></div>
+        <div class="token-cell"><div class="tk-key">CACHE WRT</div><div class="tk-val" id="tk-cw">—</div></div>
+        <div class="token-cell"><div class="tk-key">CACHE RD</div><div class="tk-val" id="tk-cr">—</div></div>
+      </div>
+
+      <div class="session-block">
+        <div class="session-row">
+          <span class="sess-label">session</span>
+          <span class="sess-val" id="session-cost">—</span>
+        </div>
+        <div class="cache-row">
+          <span class="sess-label">cache hit</span>
+          <span class="cache-pct" id="cache-hit">—</span>
+        </div>
+        <div class="cache-row">
+          <span class="sess-label" id="cache-ttl-label">● ttl</span>
+          <span class="cache-pct" id="cache-ttl">—</span>
+        </div>
+      </div>
+
+      <div class="ctx-block">
+        <div class="ctx-label-row">
+          <span class="ctx-label">context window</span>
+          <span class="ctx-pct" id="ctx-pct">—</span>
+        </div>
+        <div class="ctx-track"><div class="ctx-fill" id="ctx-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="col2">
+      <div class="col-title">rate limits</div>
+
+      <div id="limits-container">
+        <div class="no-data">waiting for data...</div>
+      </div>
+
+      <div class="heartbeat-block">
+        <div class="heartbeat-title-row">
+          <div class="heartbeat-title">heartbeat</div>
+          <div class="heartbeat-waiting" id="heartbeat-waiting"></div>
+        </div>
+        <canvas id="heartbeat-canvas"></canvas>
+      </div>
+
+      <div class="co2-block">
+        <div class="co2-title">environmental footprint</div>
+        <div class="co2-nums">
+          <div>
+            <div class="co2-big" id="co2-val" style="color:var(--green)">—<span style="font-size:20px;margin-left:2px;color:var(--warm)">g CO₂</span></div>
+            <div class="co2-sub">today's session</div>
+          </div>
+          <div>
+            <div class="co2-big" id="co2-km" style="color:var(--warm)">—<span style="font-size:20px;margin-left:2px;color:var(--warm)">km</span></div>
+            <div class="co2-sub">equivalent driving</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col3">
+      <div class="col-title">prompt costs</div>
+      <div class="chart-area">
+        <div id="chart-rows"></div>
+        <div class="chart-tooltip" id="chart-tooltip">hover a bar to inspect</div>
+        <div class="chart-footer">
+          <div class="chart-stat">last<strong id="stat-last">—</strong></div>
+          <div class="chart-stat">max<strong id="stat-max">—</strong></div>
+          <div class="chart-stat">total<strong id="stat-total">—</strong></div>
+        </div>
+      </div>
+
+      <div class="models-block">
+        <div class="models-title">models</div>
+        <div id="models-container"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function scale() {
+  const stage = document.getElementById('stage');
+  const W = 1600, H = 1000;
+  const sx = window.innerWidth  / W;
+  const sy = window.innerHeight / H;
+  const s  = Math.min(sx, sy);
+  stage.style.transform = `scale(${s})`;
+  stage.style.position = 'absolute';
+  stage.style.left = `${(window.innerWidth  - W * s) / 2}px`;
+  stage.style.top  = `${(window.innerHeight - H * s) / 2}px`;
+}
+scale();
+window.addEventListener('resize', scale);
+
+function tick() {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
+  document.getElementById('hd-ts').innerHTML =
+    `<span class="hd-ts-date">${dd}.${mm}.${yyyy}</span><span class="hd-ts-time">${now.toLocaleTimeString('en-US', { hour12: false })}</span>`;
+}
+tick();
+setInterval(tick, 1000);
+
+document.getElementById('hd-ts-wrap').addEventListener('click', function() {
+  const dd = document.getElementById('ts-dropdown');
+  dd.style.display = dd.style.display === 'none' ? '' : 'none';
+});
+
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('hd-ts-wrap');
+  if (!wrap.contains(e.target)) {
+    document.getElementById('ts-dropdown').style.display = 'none';
+  }
+});
+
+let currentData = null;
+let detailIndex = null;
+let viewMode = 'live';
+let viewDate = null;
+let liveES = null;
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function showDetail(index) {
+  if (!currentData || !currentData.workPackages) return;
+  if (index >= currentData.workPackages.length) { hideDetail(); return; }
+  const wp = currentData.workPackages[index];
+  detailIndex = index;
+
+  const chartRows = document.getElementById('chart-rows');
+  const tipEl = document.getElementById('chart-tooltip');
+  const footer = document.querySelector('.chart-footer');
+  chartRows.style.display = 'none';
+  tipEl.style.display = 'none';
+  footer.style.display = 'none';
+
+  let panel = document.getElementById('detail-panel');
+  if (panel) panel.remove();
+
+  panel = document.createElement('div');
+  panel.id = 'detail-panel';
+  panel.className = 'detail-panel';
+
+  const back = document.createElement('button');
+  back.className = 'detail-back';
+  back.textContent = '← back to chart';
+  back.addEventListener('click', hideDetail);
+  panel.appendChild(back);
+
+  const header = document.createElement('div');
+  header.className = 'detail-header';
+  header.innerHTML =
+    `<div class="detail-prompt">${esc(wp.promptFull || wp.prompt)}</div>` +
+    `<div class="detail-meta">` +
+    `<span>${esc(wp.project || '')}</span>` +
+    `<span>${wp.startedAt || ''}</span>` +
+    `<span>cost <strong>$${wp.cost.toFixed(2)}</strong></span>` +
+    `<span>${wp.requests} reqs</span>` +
+    `<span>${wp.duration || ''}</span>` +
+    `<span>cache <strong>${(wp.cacheHitRatio || 0).toFixed(1)}%</strong></span>` +
+    `</div>`;
+  panel.appendChild(header);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'detail-table-wrap';
+  let rows = '';
+  (wp.details || []).forEach((r, i) => {
+    rows += `<tr>` +
+      `<td>${i + 1}</td>` +
+      `<td>$${r.cost.toFixed(4)}</td>` +
+      `<td>${r.input}</td>` +
+      `<td>${r.output}</td>` +
+      `<td>${r.cacheRead}</td>` +
+      `<td>${r.model}</td>` +
+      `</tr>`;
+  });
+  wrap.innerHTML =
+    `<table class="detail-table">` +
+    `<thead><tr><th>#</th><th>cost</th><th>input</th><th>output</th><th>cached</th><th>model</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table>`;
+  panel.appendChild(wrap);
+
+  chartRows.parentElement.insertBefore(panel, tipEl);
+}
+
+function hideDetail() {
+  detailIndex = null;
+  const panel = document.getElementById('detail-panel');
+  if (panel) panel.remove();
+  document.getElementById('chart-rows').style.display = '';
+  document.getElementById('chart-tooltip').style.display = '';
+  document.querySelector('.chart-footer').style.display = '';
+}
+
+function computeRefLevels(max) {
+  if (max <= 0) return [];
+  const magnitude = Math.pow(10, Math.floor(Math.log10(max)));
+  const candidates = [1, 2, 2.5, 5, 10].map(m => m * magnitude);
+  const step = candidates.find(s => max / s <= 4) || candidates[candidates.length - 1];
+  const levels = [];
+  for (let v = step; v < max * 0.95; v += step) {
+    levels.push(v);
+  }
+  return levels;
+}
+
+function barColor(c) {
+  if (c > 0.50) return '#8a1a00';
+  if (c > 0.15) return '#8a5000';
+  return '#3a5c1a';
+}
+
+function limitColor(pct) {
+  if (pct > 90) return 'var(--red)';
+  if (pct > 70) return 'var(--amber)';
+  return 'var(--green)';
+}
+
+function renderChart(packages) {
+  const rowsEl = document.getElementById('chart-rows');
+  const tipEl  = document.getElementById('chart-tooltip');
+  rowsEl.innerHTML = '';
+
+  if (!packages || packages.length === 0) {
+    rowsEl.innerHTML = '<div class="no-data">no prompts yet</div>';
+    document.getElementById('stat-last').textContent = '—';
+    document.getElementById('stat-max').textContent = '—';
+    document.getElementById('stat-total').textContent = '—';
+    return;
+  }
+
+  const ROW_SIZE = 10;
+  const globalMax = Math.max(...packages.map(p => p.cost));
+  const REF_LEVELS = computeRefLevels(globalMax);
+
+  const totalRows = Math.ceil(packages.length / ROW_SIZE);
+  for (let ri = 0; ri < totalRows; ri++) {
+    const chunk = packages.slice(ri * ROW_SIZE, (ri + 1) * ROW_SIZE);
+    const rowEl = document.createElement('div');
+    rowEl.className = 'chart-row';
+    rowEl.style.cursor = 'crosshair';
+    rowEl.style.gridTemplateColumns = `repeat(${ROW_SIZE}, 1fr)`;
+
+    REF_LEVELS.forEach(level => {
+      const pct = (level / globalMax) * 100;
+      const line = document.createElement('div');
+      line.className = 'ref-line';
+      line.style.bottom = pct + '%';
+      rowEl.appendChild(line);
+      const lbl = document.createElement('span');
+      lbl.className = 'ref-label';
+      lbl.style.bottom = pct + '%';
+      lbl.textContent = '$' + level.toFixed(2);
+      rowEl.appendChild(lbl);
+    });
+
+    chunk.forEach((p, ci) => {
+      const globalIndex = ri * ROW_SIZE + ci;
+      const bar = document.createElement('div');
+      bar.className = 'chart-bar';
+      bar.style.background = barColor(p.cost);
+      bar.style.height = Math.max(2, (p.cost / globalMax) * 100) + '%';
+      bar.style.cursor = 'pointer';
+      bar.addEventListener('mouseenter', () => {
+        tipEl.innerHTML =
+          `<span style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:${barColor(p.cost)}">$${p.cost.toFixed(2)}</span>` +
+          `<span style="margin:0 8px;color:var(--faint)">·</span>` +
+          `${p.requests} req${p.requests > 1 ? 's' : ''}` +
+          `<span style="margin:0 8px;color:var(--faint)">·</span>` +
+          (p.prompt || '(no prompt)');
+      });
+      bar.addEventListener('mouseleave', () => { tipEl.textContent = 'hover a bar to inspect'; });
+      bar.addEventListener('click', () => { showDetail(globalIndex); });
+      rowEl.appendChild(bar);
+    });
+
+    rowsEl.appendChild(rowEl);
+  }
+
+  const total = packages.reduce((a, p) => a + p.cost, 0);
+  const last  = packages[packages.length - 1];
+  document.getElementById('stat-last').textContent  = `$${last.cost.toFixed(2)}`;
+  document.getElementById('stat-max').textContent   = `$${globalMax.toFixed(2)}`;
+  document.getElementById('stat-total').textContent = `$${total.toFixed(2)}`;
+}
+
+function renderLimits(lim) {
+  const container = document.getElementById('limits-container');
+  if (!lim) {
+    container.innerHTML = '<div class="no-data">not configured</div>';
+    return;
+  }
+  if (lim.error === 'session expired') {
+    container.innerHTML = '<div class="no-data" style="color:var(--amber)">⚠ session expired</div>';
+    return;
+  }
+  if (lim.error && lim.error !== '') {
+    container.innerHTML = `<div class="no-data">${lim.error}</div>`;
+    return;
+  }
+
+  let html = '';
+
+  if (lim.fiveHour) {
+    const color = limitColor(lim.fiveHour.utilization);
+    const depl = lim.fiveHour.depletionETA
+      ? `<div class="lim-deplete" style="color:${color}">⚡ est. depletion ${lim.fiveHour.depletionETA}</div>`
+      : `<div class="lim-deplete" style="color:${color}">at current rate: within limit</div>`;
+    html += `<div class="limit-block">
+      <div class="lim-header"><span class="lim-key">5h</span><span class="lim-pct" style="color:${color}">${lim.fiveHour.utilization.toFixed(1)}%</span></div>
+      <div class="lim-track"><div class="lim-track-bg"></div><div class="lim-track-fill" style="width:${lim.fiveHour.utilization}%;background:${color}"></div></div>
+      <div class="lim-meta">resets ${lim.fiveHour.resetsIn}</div>
+      ${depl}
+    </div>`;
+  }
+
+  if (lim.sevenDay) {
+    const color = limitColor(lim.sevenDay.utilization);
+    const depl = lim.sevenDay.depletionETA
+      ? `<div class="lim-deplete" style="color:${color}">⚡ est. depletion ${lim.sevenDay.depletionETA}</div>`
+      : `<div class="lim-deplete" style="color:${color}">at current rate: within limit</div>`;
+    html += `<div class="limit-block">
+      <div class="lim-header"><span class="lim-key">7d</span><span class="lim-pct" style="color:${color}">${lim.sevenDay.utilization.toFixed(1)}%</span></div>
+      <div class="lim-track"><div class="lim-track-bg"></div><div class="lim-track-fill" style="width:${lim.sevenDay.utilization}%;background:${color}"></div></div>
+      <div class="lim-meta">resets ${lim.sevenDay.resetsIn}</div>
+      ${depl}
+    </div>`;
+  }
+
+  if (lim.extraUsage) {
+    const color = limitColor(lim.extraUsage.utilization);
+    html += `<div class="limit-block">
+      <div class="lim-header"><span class="lim-key">overage</span><span class="lim-pct" style="color:${color}">${lim.extraUsage.utilization.toFixed(1)}%</span></div>
+      <div class="lim-track"><div class="lim-track-bg"></div><div class="lim-track-fill" style="width:${lim.extraUsage.utilization}%;background:${color}"></div></div>
+      <div class="lim-meta">$${lim.extraUsage.usedCredits.toFixed(2)} / $${lim.extraUsage.monthlyLimit.toFixed(2)} ${lim.extraUsage.currency}</div>
+    </div>`;
+  }
+
+  if (html === '') {
+    html = '<div class="no-data">no limit data</div>';
+  }
+  container.innerHTML = html;
+}
+
+function renderHeartbeat(activity, waitingSince) {
+  const canvas = document.getElementById('heartbeat-canvas');
+  const waitingEl = document.getElementById('heartbeat-waiting');
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.offsetWidth;
+  const cssH = canvas.offsetHeight;
+  canvas.width  = cssW * dpr;
+  canvas.height = cssH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const w = cssW, h = cssH;
+  const n = activity.length;
+  const maxVal = Math.max(...activity, 1);
+
+  const isWaiting = !!waitingSince;
+  const lastTwo = activity.slice(-3).every(v => v === 0);
+  const lineColor = isWaiting ? '#8a5000' : (lastTwo ? '#8a1a00' : '#3a5c1a');
+  const fillColor = isWaiting ? 'rgba(138,80,0,0.08)' : (lastTwo ? 'rgba(138,26,0,0.08)' : 'rgba(58,92,26,0.08)');
+
+  const pad = 4;
+  const xStep = (w - pad * 2) / (n - 1);
+
+  const points = activity.map((v, i) => ({
+    x: pad + i * xStep,
+    y: h - pad - (v / maxVal) * (h - pad * 2),
+  }));
+
+  // Area fill
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, h - pad);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(points[n - 1].x, h - pad);
+  ctx.closePath();
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Baseline
+  ctx.beginPath();
+  ctx.moveTo(pad, h - pad);
+  ctx.lineTo(w - pad, h - pad);
+  ctx.strokeStyle = 'rgba(140,112,74,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Waiting indicator: amber vertical marker at the right edge
+  if (isWaiting) {
+    const x = points[n - 1].x;
+    ctx.beginPath();
+    ctx.moveTo(x, pad);
+    ctx.lineTo(x, h - pad);
+    ctx.strokeStyle = 'rgba(138,80,0,0.5)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Update waiting state
+  const block = canvas.closest('.heartbeat-block');
+  if (isWaiting) {
+    block.classList.add('waiting');
+  } else {
+    block.classList.remove('waiting');
+  }
+
+  // Update waiting label
+  if (isWaiting) {
+    const elapsed = Math.floor((Date.now() - new Date(waitingSince).getTime()) / 1000);
+    const mins = Math.floor(elapsed / 60);
+    const secs = elapsed % 60;
+    const label = mins > 0
+      ? `⏳ waiting · ${mins}m${String(secs).padStart(2,'0')}s`
+      : `⏳ waiting · ${secs}s`;
+    waitingEl.textContent = label;
+    waitingEl.classList.add('visible');
+  } else {
+    waitingEl.textContent = '';
+    waitingEl.classList.remove('visible');
+  }
+}
+
+function drawModelSpark(canvas, activity) {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.offsetWidth;
+  const cssH = canvas.offsetHeight;
+  canvas.width  = cssW * dpr;
+  canvas.height = cssH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const w = cssW, h = cssH;
+  const n = activity.length;
+  const maxVal = Math.max(...activity, 1);
+  const pad = 2;
+  const xStep = (w - pad * 2) / (n - 1);
+
+  const points = activity.map((v, i) => ({
+    x: pad + i * xStep,
+    y: h - pad - (v / maxVal) * (h - pad * 2),
+  }));
+
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, h - pad);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(points[n - 1].x, h - pad);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(58,92,26,0.1)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.strokeStyle = '#3a5c1a';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(pad, h - pad);
+  ctx.lineTo(w - pad, h - pad);
+  ctx.strokeStyle = 'rgba(140,112,74,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function renderModels(models) {
+  const container = document.getElementById('models-container');
+  if (!models || models.length === 0) {
+    container.innerHTML = '<div class="no-data">no model data</div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  for (const m of models) {
+    const row = document.createElement('div');
+    row.className = 'model-row';
+
+    const name = document.createElement('span');
+    name.className = 'model-name';
+    name.textContent = m.name;
+
+    const cost = document.createElement('span');
+    cost.className = 'model-cost';
+    cost.textContent = '$' + m.cost.toFixed(2);
+
+    row.appendChild(name);
+
+    if (m.activity && m.activity.length > 0) {
+      const canvas = document.createElement('canvas');
+      canvas.className = 'model-spark';
+      row.appendChild(canvas);
+      requestAnimationFrame(() => drawModelSpark(canvas, m.activity));
+    } else {
+      const spacer = document.createElement('div');
+      spacer.style.flex = '1';
+      row.appendChild(spacer);
+    }
+
+    row.appendChild(cost);
+    container.appendChild(row);
+  }
+}
+
+function update(d) {
+  renderLimits(d.limits);
+  if (viewMode !== 'live') return;
+  currentData = d;
+  document.querySelector('.heartbeat-title').textContent = 'heartbeat';
+  document.getElementById('today-cost').textContent = '$' + d.todayCost.toFixed(2);
+  document.getElementById('session-cost').textContent = '$' + d.sessionCost.toFixed(2);
+  document.getElementById('cache-hit').textContent = (d.cacheHitRatio * 100).toFixed(1) + '%';
+
+  document.getElementById('tk-input').textContent = d.tokens.input;
+  document.getElementById('tk-output').textContent = d.tokens.output;
+  document.getElementById('tk-cw').textContent = d.tokens.cacheWrite;
+  document.getElementById('tk-cr').textContent = d.tokens.cacheRead;
+
+  if (d.cacheTTL) {
+    if (d.cacheTTL.expired) {
+      document.getElementById('cache-ttl-label').textContent = '○ expired';
+      document.getElementById('cache-ttl').textContent = d.cacheTTL.label;
+      document.getElementById('cache-ttl').style.color = 'var(--warm)';
+    } else {
+      document.getElementById('cache-ttl-label').textContent = '● ttl';
+      document.getElementById('cache-ttl').textContent = d.cacheTTL.label;
+      document.getElementById('cache-ttl').style.color = '';
+    }
+  }
+
+  document.getElementById('ctx-pct').textContent = d.contextFill.toFixed(1) + '%';
+  document.getElementById('ctx-fill').style.width = d.contextFill + '%';
+
+  const co2 = d.todayCO2;
+  const km = co2 / 120.0;
+  document.getElementById('co2-val').innerHTML =
+    (co2 >= 1000 ? (co2/1000).toFixed(1) : co2.toFixed(1)) +
+    `<span style="font-size:20px;margin-left:2px;color:var(--warm)">${co2 >= 1000 ? 'kg' : 'g'} CO₂</span>`;
+  document.getElementById('co2-km').innerHTML =
+    km.toFixed(3) + `<span style="font-size:20px;margin-left:2px;color:var(--warm)">km</span>`;
+
+  renderHeartbeat(d.activity || [], d.waitingSince || null);
+  renderChart(d.workPackages);
+  renderModels(d.models);
+
+  if (detailIndex !== null) {
+    showDetail(detailIndex);
+  }
+}
+
+function connectSSE() {
+  if (liveES) { liveES.close(); liveES = null; }
+  const dot = document.getElementById('conn-dot');
+  liveES = new EventSource('/events');
+  liveES.onopen = () => { dot.className = 'conn-dot connected'; };
+  liveES.onerror = () => { dot.className = 'conn-dot disconnected'; };
+  liveES.onmessage = (e) => {
+    dot.className = 'conn-dot connected';
+    try { update(JSON.parse(e.data)); } catch(err) { console.error(err); }
+  };
+}
+
+function startLive() {
+  viewMode = 'live';
+  viewDate = null;
+  document.getElementById('hd-live').style.display = '';
+  document.getElementById('nav-prev').style.display = 'none';
+  document.getElementById('hd-period').style.display = 'none';
+  document.getElementById('nav-next').style.display = 'none';
+  document.getElementById('hd').style.background = '';
+  document.getElementById('stage').style.background = '';
+  document.documentElement.style.removeProperty('--bg');
+  document.querySelector('.session-block').style.display = '';
+  document.querySelector('.ctx-block').style.display = '';
+  document.querySelector('.heartbeat-title').textContent = 'heartbeat';
+  document.querySelector('.co2-sub').textContent = "today's session";
+  document.getElementById('hero-label').textContent = 'today';
+  document.querySelector('.col3 .col-title').textContent = 'prompt costs';
+  setDropdownActive('dd-live');
+  connectSSE();
+}
+
+function selectMode(event, mode) {
+  event.stopPropagation();
+  document.getElementById('ts-dropdown').style.display = 'none';
+  if (mode === 'live') { startLive(); return; }
+  if (!liveES) connectSSE();
+  viewMode = mode;
+  if (!viewDate) {
+    const now = new Date();
+    viewDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  }
+  setDropdownActive('dd-' + mode);
+  loadHistorical();
+}
+
+function navigate(dir) {
+  if (!viewDate) return;
+  const d = new Date(viewDate);
+  if (viewMode === 'day')        d.setDate(d.getDate() + dir);
+  else if (viewMode === 'week')  d.setDate(d.getDate() + dir * 7);
+  else if (viewMode === 'month') d.setMonth(d.getMonth() + dir);
+  else if (viewMode === 'year')  d.setFullYear(d.getFullYear() + dir);
+  viewDate = d;
+  loadHistorical();
+}
+
+function fmtISODate(d) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function loadHistorical() {
+  fetch('/api/history?mode=' + viewMode + '&date=' + fmtISODate(viewDate))
+    .then(r => r.json())
+    .then(d => updateHistorical(d))
+    .catch(err => console.error(err));
+}
+
+function setDropdownActive(id) {
+  document.querySelectorAll('.ts-dropdown-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updateHistorical(d) {
+  currentData = d;
+  document.getElementById('hd-live').style.display = 'none';
+  document.getElementById('nav-prev').style.display = '';
+  document.getElementById('hd-period').style.display = '';
+  document.getElementById('hd-period').textContent = d.periodLabel;
+  const nextBtn = document.getElementById('nav-next');
+  nextBtn.style.display = '';
+  nextBtn.disabled = !d.canGoNext;
+
+  document.getElementById('hd').style.background = 'rgba(140,112,74,0.04)';
+  document.getElementById('stage').style.background = '#ede6d8';
+  document.documentElement.style.setProperty('--bg', '#ede6d8');
+
+  document.getElementById('hero-label').textContent = d.periodLabel.toLowerCase();
+  document.getElementById('today-cost').textContent = '$' + d.periodCost.toFixed(2);
+  document.getElementById('tk-input').textContent = d.periodTokens.input;
+  document.getElementById('tk-output').textContent = d.periodTokens.output;
+  document.getElementById('tk-cw').textContent = d.periodTokens.cacheWrite;
+  document.getElementById('tk-cr').textContent = d.periodTokens.cacheRead;
+
+  document.querySelector('.session-block').style.display = 'none';
+  document.querySelector('.ctx-block').style.display = 'none';
+
+  const co2 = d.periodCO2;
+  const km = co2 / 120.0;
+  document.getElementById('co2-val').innerHTML =
+    (co2 >= 1000 ? (co2/1000).toFixed(1) : co2.toFixed(1)) +
+    `<span style="font-size:20px;margin-left:2px;color:var(--warm)">${co2 >= 1000 ? 'kg' : 'g'} CO₂</span>`;
+  document.getElementById('co2-km').innerHTML =
+    km.toFixed(3) + `<span style="font-size:20px;margin-left:2px;color:var(--warm)">km</span>`;
+  document.querySelector('.co2-sub').textContent = 'this period';
+
+  document.getElementById('conn-dot').className = 'conn-dot historical';
+
+  renderActivityBars(d.activityBars || []);
+
+  if (viewMode === 'day') {
+    document.querySelector('.col3 .col-title').textContent = 'prompt costs';
+    renderChart(d.workPackages);
+  } else {
+    const titles = { week: 'cost by day', month: 'cost by day', year: 'cost by month' };
+    document.querySelector('.col3 .col-title').textContent = titles[viewMode] || 'cost by period';
+    const drillMode = viewMode === 'year' ? 'month' : 'day';
+    renderActivityChart(d.activityBars || [], date => {
+      viewDate = new Date(date + 'T12:00:00');
+      viewMode = drillMode;
+      setDropdownActive('dd-' + drillMode);
+      loadHistorical();
+    });
+  }
+
+  renderModels(d.models);
+  hideDetail();
+}
+
+function renderActivityBars(bars) {
+  const canvas = document.getElementById('heartbeat-canvas');
+  const waitingEl = document.getElementById('heartbeat-waiting');
+  waitingEl.textContent = '';
+  waitingEl.classList.remove('visible');
+  canvas.closest('.heartbeat-block').classList.remove('waiting');
+  document.querySelector('.heartbeat-title').textContent = 'activity';
+
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.offsetWidth;
+  const cssH = canvas.offsetHeight;
+  canvas.width  = cssW * dpr;
+  canvas.height = cssH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  if (!bars || bars.length === 0) return;
+
+  const costs = bars.map(b => b.cost);
+  const maxCost = Math.max(...costs, 0.001);
+  const n = bars.length;
+  const pad = 4;
+  const labelH = 14;
+  const availH = cssH - pad * 2 - labelH;
+  const slotW = (cssW - pad * 2) / n;
+  const barW = Math.max(1, slotW - 1.5);
+
+  costs.forEach((cost, i) => {
+    const barH = Math.max(1, (cost / maxCost) * availH);
+    const x = pad + i * slotW;
+    const y = pad + availH - barH;
+    ctx.fillStyle = barColor(cost);
+    ctx.globalAlpha = cost > 0 ? 0.72 : 0.12;
+    ctx.fillRect(x, y, barW, barH);
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(pad, cssH - labelH - pad);
+  ctx.lineTo(cssW - pad, cssH - labelH - pad);
+  ctx.strokeStyle = 'rgba(140,112,74,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.font = `10px 'JetBrains Mono', monospace`;
+  ctx.fillStyle = 'rgba(140,112,74,0.55)';
+  const first = bars[0].label;
+  const last  = bars[bars.length - 1].label;
+  ctx.textAlign = 'left';
+  ctx.fillText(first, pad, cssH - 2);
+  if (bars.length > 1) {
+    ctx.textAlign = 'right';
+    ctx.fillText(last, cssW - pad, cssH - 2);
+  }
+  if (bars.length > 2) {
+    const midIdx = Math.floor(bars.length / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText(bars[midIdx].label, cssW / 2, cssH - 2);
+  }
+}
+
+function renderActivityChart(bars, onBarClick) {
+  const rowsEl  = document.getElementById('chart-rows');
+  const tipEl   = document.getElementById('chart-tooltip');
+  const footer  = document.querySelector('.chart-footer');
+  rowsEl.innerHTML = '';
+  let panel = document.getElementById('detail-panel');
+  if (panel) panel.remove();
+  tipEl.style.display = '';
+  footer.style.display = '';
+
+  if (!bars || bars.length === 0) {
+    rowsEl.innerHTML = '<div class="no-data">no data for this period</div>';
+    document.getElementById('stat-last').textContent = '—';
+    document.getElementById('stat-max').textContent = '—';
+    document.getElementById('stat-total').textContent = '—';
+    return;
+  }
+
+  const globalMax = Math.max(...bars.map(b => b.cost), 0.001);
+  const REF_LEVELS = computeRefLevels(globalMax);
+
+  const rowEl = document.createElement('div');
+  rowEl.className = 'chart-row';
+  rowEl.style.gridTemplateColumns = `repeat(${bars.length}, 1fr)`;
+  rowEl.style.cursor = 'default';
+
+  REF_LEVELS.forEach(level => {
+    const pct = (level / globalMax) * 100;
+    const line = document.createElement('div');
+    line.className = 'ref-line';
+    line.style.bottom = pct + '%';
+    rowEl.appendChild(line);
+    const lbl = document.createElement('span');
+    lbl.className = 'ref-label';
+    lbl.style.bottom = pct + '%';
+    lbl.textContent = '$' + level.toFixed(2);
+    rowEl.appendChild(lbl);
+  });
+
+  bars.forEach(b => {
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar';
+    bar.style.background = barColor(b.cost);
+    bar.style.height = Math.max(b.cost > 0 ? 2 : 0, (b.cost / globalMax) * 100) + '%';
+    bar.style.opacity = b.cost > 0 ? '0.75' : '0.15';
+    if (onBarClick && b.date) {
+      bar.style.cursor = 'pointer';
+      bar.addEventListener('click', () => onBarClick(b.date));
+    }
+    bar.addEventListener('mouseenter', () => {
+      tipEl.innerHTML =
+        `<span style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:${barColor(b.cost)}">$${b.cost.toFixed(2)}</span>` +
+        `<span style="margin:0 8px;color:var(--faint)">·</span>` +
+        b.label +
+        (b.requestCount ? `<span style="margin:0 8px;color:var(--faint)">·</span>${b.requestCount} reqs` : '') +
+        (onBarClick && b.date ? `<span style="margin:0 8px;color:var(--faint)">·</span><span style="opacity:0.6">click to drill in</span>` : '');
+    });
+    bar.addEventListener('mouseleave', () => { tipEl.textContent = 'hover a bar to inspect'; });
+    rowEl.appendChild(bar);
+  });
+
+  rowsEl.appendChild(rowEl);
+
+  const total = bars.reduce((a, b) => a + b.cost, 0);
+  const maxBar = bars.reduce((a, b) => b.cost > a.cost ? b : a, bars[0]);
+  const last = bars[bars.length - 1];
+  document.getElementById('stat-last').textContent = '$' + last.cost.toFixed(2);
+  document.getElementById('stat-max').textContent  = '$' + maxBar.cost.toFixed(2);
+  document.getElementById('stat-total').textContent = '$' + total.toFixed(2);
+}
+
+startLive();
+</script>
+</body>
+</html>

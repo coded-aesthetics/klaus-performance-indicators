@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Klaus Performance Indicators is a terminal dashboard (TUI) for monitoring Claude Code usage and costs. Built with Go and Bubble Tea.
+Klaus Performance Indicators is a web dashboard for monitoring Claude Code usage and costs. Built with Go, it serves an embedded single-file dashboard with Server-Sent Events for live updates.
 
 ## Build & run
 
@@ -21,19 +21,22 @@ Note: `pkg/browser` tests require Brave to be installed with an active claude.ai
 
 ## Architecture
 
-- `cmd/klaus/main.go` — entrypoint, wires up collector + limits client + TUI
-- `internal/tui/model.go` — single-file Bubble Tea model with all view logic
+- `cmd/klaus/main.go` — entrypoint, wires up collector + limits client + web server
+- `internal/web/` — web-based dashboard with SSE live updates
+  - `server.go` — HTTP server, SSE streaming, JSON API
+  - `dashboard.html` — embedded single-file dashboard
+- `internal/display/` — platform-specific display helpers (macOS multi-monitor positioning)
+- `internal/limits/` — claude.ai usage API:
+  - `client.go` — HTTP client with 30s cache, debug logging, reads cookies from browser
+  - `types.go` — API response types and internal limit structs
+  - `config.go` — loads `~/.claude/klaus-config.json`
+- `internal/browser/` — reads and decrypts Brave cookies on macOS via Keychain + AES-CBC
 - `pkg/stats/` — core data layer:
   - `parser.go` — reads JSONL session logs, extracts usage entries and work packages
   - `collector.go` — scans all today's sessions, builds snapshots
   - `watcher.go` — fsnotify-based live reload
   - `types.go` — data structures (UsageEntry, Snapshot, WorkPackage, etc.)
   - `pricing.go` — model pricing table and cost calculation
-- `pkg/limits/` — claude.ai usage API:
-  - `client.go` — HTTP client with debug logging, reads cookies from browser
-  - `types.go` — API response types and internal limit structs
-  - `config.go` — loads `~/.claude/klaus-config.json`
-- `pkg/browser/` — reads and decrypts Brave cookies on macOS via Keychain + AES-CBC
 
 ## Key conventions
 
@@ -49,9 +52,6 @@ Note: `pkg/browser` tests require Brave to be installed with an active claude.ai
 
 ## Dependencies
 
-- `github.com/charmbracelet/bubbletea` — TUI framework
-- `github.com/charmbracelet/bubbles` — spinner, viewport components
-- `github.com/charmbracelet/lipgloss` — styling
 - `github.com/fsnotify/fsnotify` — file watching
 - `modernc.org/sqlite` — pure-Go SQLite for reading Brave cookies
 - `golang.org/x/crypto/pbkdf2` — cookie decryption key derivation

@@ -35,11 +35,6 @@ func (c *Collector) Current() Snapshot {
 	return c.snap
 }
 
-func (c *Collector) scanAll() []UsageEntry {
-	entries, _ := c.scanFiles()
-	return entries
-}
-
 func (c *Collector) scanFiles() ([]UsageEntry, []string) {
 	now := time.Now()
 	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
@@ -74,8 +69,9 @@ func (c *Collector) scanFiles() ([]UsageEntry, []string) {
 
 func (c *Collector) buildSnapshot(entries []UsageEntry, todayFiles []string) Snapshot {
 	snap := Snapshot{
-		ModelBreakdown: make(map[string]TokenTotals),
-		UpdatedAt:      time.Now(),
+		ModelBreakdown:        make(map[string]TokenTotals),
+		ModelRecentTimestamps: make(map[string][]time.Time),
+		UpdatedAt:             time.Now(),
 	}
 
 	var latestTime time.Time
@@ -145,6 +141,17 @@ func (c *Collector) buildSnapshot(entries []UsageEntry, todayFiles []string) Sna
 			Model:     e.Model,
 		})
 	}
+
+	// All request timestamps in the last 10 minutes across all sessions
+	cutoff := time.Now().Add(-10 * time.Minute)
+	for _, e := range entries {
+		if e.Timestamp.After(cutoff) {
+			snap.RecentTimestamps = append(snap.RecentTimestamps, e.Timestamp)
+			snap.ModelRecentTimestamps[e.Model] = append(snap.ModelRecentTimestamps[e.Model], e.Timestamp)
+		}
+	}
+
+	snap.WaitingSince = ParsePendingToolUse(snap.SessionFile)
 
 	// Work packages across all today's sessions
 	for _, f := range todayFiles {

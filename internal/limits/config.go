@@ -7,9 +7,10 @@ import (
 )
 
 type Config struct {
-	OrgUUID    string `json:"org_uuid"`
-	SessionKey string `json:"session_key"`
-	Cookie     string `json:"cookie"`
+	OrgUUID         string `json:"org_uuid"`
+	SessionKey      string `json:"session_key"`
+	Cookie          string `json:"cookie"`
+	WebMonitorIndex *int   `json:"web_monitor_index,omitempty"`
 }
 
 func LoadConfig() Config {

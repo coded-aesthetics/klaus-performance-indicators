@@ -1,6 +1,6 @@
 # Klaus Performance Indicators
 
-A terminal dashboard for monitoring Claude Code usage, costs, and rate limits in real-time.
+A web dashboard for monitoring Claude Code usage, costs, and rate limits in real-time.
 
 ## Features
 
@@ -27,6 +27,7 @@ Or build from source:
 
 ```sh
 go build -o klaus ./cmd/klaus
+./klaus
 ```
 
 ## Configuration
@@ -50,39 +51,40 @@ Cookies are read automatically from Brave's cookie database. You'll get a one-ti
 }
 ```
 
+### Optional: open on a specific monitor
+
+```json
+{
+  "org_uuid": "...",
+  "web_monitor_index": 1
+}
+```
+
+Setting `web_monitor_index` causes Klaus to open the dashboard in an app-mode browser window fullscreened on that display (0 = primary, 1 = first secondary, etc.).
+
 ## Usage
 
 ```sh
-klaus
+./klaus
 ```
 
-### Keybindings
-
-| Key | Action |
-|-----|--------|
-| `q` / `Ctrl+C` | Quit |
-| `r` | Refresh |
-| `s` | Enter selection mode (chart) |
-| `←` / `→` | Move cursor between bars |
-| `Enter` | Show detail view |
-| `↑` / `↓` | Scroll in detail view |
-| `Esc` | Back / exit mode |
+Klaus opens the dashboard in your browser automatically. Press `Ctrl+C` to quit.
 
 ## Architecture
 
 ```
-cmd/klaus/         — entrypoint
-internal/tui/      — Bubble Tea TUI (model, view, update)
-pkg/stats/         — JSONL parser, token collector, file watcher, pricing
-pkg/limits/        — claude.ai usage API client, config
-pkg/browser/       — Brave cookie decryption (macOS Keychain + AES-CBC)
+cmd/klaus/          — entrypoint, wires collector + limits client + web server
+internal/web/       — HTTP server with SSE live updates + embedded dashboard HTML
+internal/limits/    — claude.ai usage API client and config
+internal/browser/   — Brave cookie decryption (macOS Keychain + AES-CBC)
+internal/display/   — macOS display bounds for multi-monitor positioning
+pkg/stats/          — JSONL parser, token collector, file watcher, pricing
 ```
 
 ## How it works
 
-Klaus reads Claude Code's JSONL session logs from `~/.claude/projects/` and computes token usage and costs. It watches for file changes via fsnotify to update in real-time. Usage limits are fetched from claude.ai's internal API every 30 seconds using cookies read directly from Brave's SQLite database.
+Klaus reads Claude Code's JSONL session logs from `~/.claude/projects/` and computes token usage and costs. It watches for file changes via fsnotify to update in real-time. Usage limits are fetched from claude.ai's internal API (with a 30-second cache) using cookies read directly from Brave's SQLite database.
 
 ## Debug
 
 Logs are written to `~/.claude/klaus-debug.log` for troubleshooting the usage limits API.
-# klaus-performance-indicators

@@ -8,17 +8,23 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
-	"github.com/reinschjan/klaus-performance-indicators/pkg/browser"
+	"github.com/reinschjan/klaus-performance-indicators/internal/browser"
 )
 
+const cacheTTL = 30 * time.Second
+
 type Client struct {
-	OrgUUID       string
+	OrgUUID        string
 	fallbackCookie string
-	useBrowser    bool
-	httpClient    *http.Client
-	logger        *log.Logger
+	useBrowser     bool
+	httpClient     *http.Client
+	logger         *log.Logger
+	mu             sync.Mutex
+	cached         Limits
+	cacheExpiry    time.Time
 }
 
 func NewClient(cfg Config) *Client {
@@ -70,6 +76,20 @@ func (c *Client) Fetch() Limits {
 		return Limits{Error: "not configured", FetchedAt: time.Now()}
 	}
 
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if time.Now().Before(c.cacheExpiry) {
+		return c.cached
+	}
+
+	result := c.fetch()
+	c.cached = result
+	c.cacheExpiry = time.Now().Add(cacheTTL)
+	return result
+}
+
+func (c *Client) fetch() Limits {
 	url := fmt.Sprintf("https://claude.ai/api/organizations/%s/usage", c.OrgUUID)
 	c.logger.Printf("GET %s", url)
 
@@ -100,8 +120,7 @@ func (c *Client) Fetch() Limits {
 	defer resp.Body.Close()
 
 	body, _ := io.ReadAll(resp.Body)
-	c.logger.Printf("status=%d headers=%v", resp.StatusCode, resp.Header)
-	c.logger.Printf("body=%s", string(body))
+	c.logger.Printf("status=%d", resp.StatusCode)
 
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {
 		return Limits{Error: "session expired", FetchedAt: time.Now()}

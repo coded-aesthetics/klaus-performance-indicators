@@ -68,17 +68,44 @@ type WorkPackage struct {
 	SessionFile string
 }
 
-type Snapshot struct {
-	Today          TokenTotals
-	TodayCost      float64
-	TodayCO2       float64
-	Session        TokenTotals
-	SessionCost    float64
-	SessionFile    string
-	ContextFill    float64
+type TimeRange struct {
+	Start time.Time
+	End   time.Time
+}
+
+type DailyAggregate struct {
+	Date           time.Time
+	Totals         TokenTotals
+	Cost           float64
+	CO2            float64
 	ModelBreakdown map[string]TokenTotals
-	CacheHitRatio  float64
-	RecentCosts    []RequestCost
+	RequestCount   int
+}
+
+type HistoricalSnapshot struct {
+	Range          TimeRange
+	Totals         TokenTotals
+	TotalCost      float64
+	TotalCO2       float64
+	ModelBreakdown map[string]TokenTotals
+	DailyBreakdown []DailyAggregate
 	WorkPackages   []WorkPackage
-	UpdatedAt      time.Time
+}
+
+type Snapshot struct {
+	Today                  TokenTotals
+	TodayCost              float64
+	TodayCO2               float64
+	Session                TokenTotals
+	SessionCost            float64
+	SessionFile            string
+	ContextFill            float64
+	ModelBreakdown         map[string]TokenTotals
+	CacheHitRatio          float64
+	RecentCosts            []RequestCost
+	RecentTimestamps       []time.Time
+	ModelRecentTimestamps  map[string][]time.Time
+	WorkPackages           []WorkPackage
+	UpdatedAt              time.Time
+	WaitingSince           *time.Time
 }
