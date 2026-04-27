@@ -141,7 +141,7 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch h.EventName {
-	case "Notification":
+	case "Notification", "PermissionRequest":
 		s.hookStore.SetWaiting(h.SessionID, h.Message, h.Title)
 	case "UserPromptSubmit":
 		s.hookStore.ClearWaiting(h.SessionID)

@@ -84,7 +84,7 @@ func hooksConfigured(home string) bool {
 	if hooks == nil {
 		return false
 	}
-	for _, key := range []string{"Notification", "UserPromptSubmit"} {
+	for _, key := range []string{"Notification", "PermissionRequest", "UserPromptSubmit"} {
 		entries, _ := hooks[key].([]interface{})
 		found := false
 		for _, e := range entries {
@@ -122,7 +122,7 @@ func installHooks(home string) error {
 		},
 	}
 
-	for _, event := range []string{"Notification", "UserPromptSubmit"} {
+	for _, event := range []string{"Notification", "PermissionRequest", "UserPromptSubmit"} {
 		entries, _ := hooks[event].([]interface{})
 		// check if already present
 		alreadyPresent := false
